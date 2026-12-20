@@ -1,0 +1,247 @@
+[
+  {
+    "ticketId": "INC-52445",
+    "expectedArticles": [
+      "KB-024"
+    ],
+    "expectedOutcome": "resolved"
+  },
+  {
+    "ticketId": "INC-29772",
+    "expectedArticles": [
+      "KB-011"
+    ],
+    "expectedOutcome": "resolved"
+  },
+  {
+    "ticketId": "INC-61750",
+    "expectedArticles": [
+      "KB-022"
+    ],
+    "expectedOutcome": "resolved"
+  },
+  {
+    "ticketId": "INC-95319",
+    "expectedArticles": [
+      "KB-003"
+    ],
+    "expectedOutcome": "resolved"
+  },
+  {
+    "ticketId": "INC-16328",
+    "expectedArticles": [
+      "KB-014"
+    ],
+    "expectedOutcome": "resolved"
+  },
+  {
+    "ticketId": "INC-19494",
+    "expectedArticles": [
+      "KB-001"
+    ],
+    "expectedOutcome": "resolved"
+  },
+  {
+    "ticketId": "INC-80239",
+    "expectedArticles": [
+      "KB-020"
+    ],
+    "expectedOutcome": "resolved"
+  },
+  {
+    "ticketId": "INC-22337",
+    "expectedArticles": [
+      "KB-001"
+    ],
+    "expectedOutcome": "resolved"
+  },
+  {
+    "ticketId": "INC-57931",
+    "expectedArticles": [
+      "KB-006"
+    ],
+    "expectedOutcome": "resolved"
+  },
+  {
+    "ticketId": "INC-86387",
+    "expectedArticles": [
+      "KB-002"
+    ],
+    "expectedOutcome": "resolved"
+  },
+  {
+    "ticketId": "INC-17602",
+    "expectedArticles": [
+      "KB-011"
+    ],
+    "expectedOutcome": "resolved"
+  },
+  {
+    "ticketId": "INC-76510",
+    "expectedArticles": [
+      "KB-009"
+    ],
+    "expectedOutcome": "resolved"
+  },
+  {
+    "ticketId": "INC-38140",
+    "expectedArticles": [
+      "KB-016"
+    ],
+    "expectedOutcome": "resolved"
+  },
+  {
+    "ticketId": "INC-14914",
+    "expectedArticles": [
+      "KB-008"
+    ],
+    "expectedOutcome": "resolved"
+  },
+  {
+    "ticketId": "INC-21265",
+    "expectedArticles": [
+      "KB-004"
+    ],
+    "expectedOutcome": "resolved"
+  },
+  {
+    "ticketId": "INC-66838",
+    "expectedArticles": [
+      "KB-002"
+    ],
+    "expectedOutcome": "resolved"
+  },
+  {
+    "ticketId": "INC-64810",
+    "expectedArticles": [
+      "KB-025"
+    ],
+    "expectedOutcome": "resolved"
+  },
+  {
+    "ticketId": "INC-19156",
+    "expectedArticles": [
+      "KB-004"
+    ],
+    "expectedOutcome": "resolved"
+  },
+  {
+    "ticketId": "INC-41544",
+    "expectedArticles": [
+      "KB-007"
+    ],
+    "expectedOutcome": "resolved"
+  },
+  {
+    "ticketId": "INC-21889",
+    "expectedArticles": [],
+    "expectedOutcome": "no-known-fix"
+  },
+  {
+    "ticketId": "INC-82226",
+    "expectedArticles": [
+      "KB-018"
+    ],
+    "expectedOutcome": "resolved"
+  },
+  {
+    "ticketId": "INC-65642",
+    "expectedArticles": [
+      "KB-017"
+    ],
+    "expectedOutcome": "resolved"
+  },
+  {
+    "ticketId": "INC-17747",
+    "expectedArticles": [
+      "KB-012"
+    ],
+    "expectedOutcome": "resolved"
+  },
+  {
+    "ticketId": "INC-84115",
+    "expectedArticles": [],
+    "expectedOutcome": "no-known-fix"
+  },
+  {
+    "ticketId": "INC-26226",
+    "expectedArticles": [
+      "KB-010"
+    ],
+    "expectedOutcome": "resolved"
+  },
+  {
+    "ticketId": "INC-39260",
+    "expectedArticles": [
+      "KB-009"
+    ],
+    "expectedOutcome": "resolved"
+  },
+  {
+    "ticketId": "INC-92657",
+    "expectedArticles": [
+      "KB-005"
+    ],
+    "expectedOutcome": "resolved"
+  },
+  {
+    "ticketId": "INC-92238",
+    "expectedArticles": [
+      "KB-009"
+    ],
+    "expectedOutcome": "resolved"
+  },
+  {
+    "ticketId": "INC-86414",
+    "expectedArticles": [
+      "KB-001"
+    ],
+    "expectedOutcome": "resolved"
+  },
+  {
+    "ticketId": "INC-18108",
+    "expectedArticles": [],
+    "expectedOutcome": "no-known-fix"
+  },
+  {
+    "ticketId": "INC-85642",
+    "expectedArticles": [],
+    "expectedOutcome": "no-known-fix"
+  },
+  {
+    "ticketId": "INC-86748",
+    "expectedArticles": [
+      "KB-003"
+    ],
+    "expectedOutcome": "resolved"
+  },
+  {
+    "ticketId": "INC-61993",
+    "expectedArticles": [
+      "KB-026"
+    ],
+    "expectedOutcome": "resolved"
+  },
+  {
+    "ticketId": "INC-16499",
+    "expectedArticles": [
+      "KB-005"
+    ],
+    "expectedOutcome": "resolved"
+  },
+  {
+    "ticketId": "INC-90001",
+    "expectedArticles": [],
+    "expectedOutcome": "no-known-fix"
+  },
+  {
+    "ticketId": "INC-90002",
+    "expectedArticles": [],
+    "expectedOutcome": "no-known-fix"
+  },
+  {
+    "ticketId": "INC-90003",
+    "expectedArticles": [],
+    "expectedOutcome": "no-known-fix"
+  }
+]

@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ticket resolver: architecture</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --page: #f7f8fa; --card: #ffffff; --text: #111827; --muted: #6b7280; --border: #e5e7eb;
+    --accent: #4f46e5; --accent-soft: #eef2ff; --accent-line: #c7d2fe; --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--text); line-height: 1.5; -webkit-font-smoothing: antialiased;
+         font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 64rem; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+  .mark { display: inline-flex; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; border-radius: 10px;
+          background: var(--accent-soft); color: var(--accent); font-size: 1.15rem; margin-bottom: .75rem; }
+  h1 { margin: 0 0 .25rem; font-size: 1.6rem; letter-spacing: -.02em; }
+  h2 { margin: 0 0 .75rem; font-size: 1.05rem; }
+  .subtitle { margin: 0 0 1.5rem; color: var(--muted); }
+  .tabs { display: flex; gap: .25rem; border-bottom: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; }
+  .tab { flex: none; margin-bottom: -1px; padding: .65rem 1rem; border: 0; border-bottom: 2px solid transparent; border-radius: 8px 8px 0 0;
+         background: transparent; color: var(--muted); font: inherit; font-weight: 600; font-size: .9rem; cursor: pointer; }
+  .tab:hover { background: #eef0f3; color: var(--text); }
+  .tab[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+  .tab:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(79, 70, 229, .35); }
+  .tabpanel { padding-top: 1.25rem; display: grid; gap: 1rem; }
+  .tabpanel[hidden] { display: none; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem;
+          box-shadow: 0 1px 2px rgba(16, 24, 40, .04); }
+  .scroll { overflow-x: auto; }
+  svg { display: block; width: 100%; min-width: 640px; height: auto; }
+  svg text { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #111827; font-size: 12px; }
+  svg .t { font-weight: 700; font-size: 14px; }
+  svg .s { fill: #6b7280; font-size: 11.5px; }
+  svg .id { fill: #4f46e5; font-size: 11px; font-weight: 600; }
+  svg .lbl { fill: #6b7280; font-size: 11px; }
+  svg .box { fill: #fff; stroke: #9ca3af; stroke-width: 1.2; }
+  svg .model { fill: #eef2ff; stroke: #4f46e5; stroke-width: 1.5; }
+  svg .group { fill: none; stroke: #c7d2fe; stroke-width: 1.5; stroke-dasharray: 6 4; }
+  svg .opt { fill: #fafafa; stroke: #9ca3af; stroke-width: 1.2; stroke-dasharray: 5 4; }
+  svg .arrow { fill: none; stroke: #4b5563; stroke-width: 1.6; marker-end: url(#head); }
+  svg .arrow-dash { fill: none; stroke: #9ca3af; stroke-width: 1.4; stroke-dasharray: 5 4; marker-end: url(#head-grey); }
+  .flow { margin: 0; padding-left: 1.25rem; }
+  .flow li + li { margin-top: .4rem; }
+  table { width: 100%; border-collapse: collapse; font-size: .9rem; min-width: 44rem; }
+  th, td { text-align: left; vertical-align: top; padding: .65rem .75rem; border-bottom: 1px solid var(--border); }
+  th { font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  td:first-child { font-weight: 600; white-space: nowrap; }
+  .did { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .8rem; color: var(--accent); white-space: nowrap; }
+  ul.prod { margin: 0; padding-left: 1.25rem; }
+  ul.prod li + li { margin-top: .5rem; }
+  .bar-row { display: grid; grid-template-columns: 8.5rem 1fr 5.5rem; gap: .75rem; align-items: center; margin: .4rem 0; font-size: .9rem; }
+  .bar { height: .9rem; border-radius: 999px; background: #eef0f3; overflow: hidden; }
+  .fill { display: block; height: 100%; border-radius: 999px; }
+  .fill-hybrid { background: var(--accent); }
+  .fill-all { background: #9ca3af; }
+  .bar-val { font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; white-space: nowrap; }
+  .bar-group + .bar-group { margin-top: 1.25rem; }
+  .bar-title { margin: 0 0 .25rem; font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .key { display: flex; gap: 1rem; flex-wrap: wrap; font-size: .85rem; color: var(--muted); margin: 0 0 1rem; }
+  .sw { display: inline-block; width: .8rem; height: .8rem; border-radius: 3px; margin-right: .35rem; vertical-align: -.1rem; }
+  .tie { color: #166534; font-weight: 600; white-space: nowrap; }
+  table.small { min-width: 0; }
+  @media (max-width: 600px) { .bar-row { grid-template-columns: 5rem 1fr 5.2rem; gap: .5rem; } }
+  .status { display: inline-block; padding: .15rem .65rem; border-radius: 999px; font-size: .75rem; font-weight: 700; white-space: nowrap; }
+  .status[data-status="achieved"] { background: #dcfce7; color: #166534; }
+  .status[data-status="open"] { background: #fef3c7; color: #92400e; }
+  table.req td:nth-child(1) { white-space: normal; min-width: 11rem; }
+  table.req td { font-size: .88rem; }
+  .sum { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; margin: 0 0 .75rem; font-weight: 600; }
+  @media (max-width: 700px) {
+    table.req { min-width: 0; }
+    table.req thead { display: none; }
+    table.req, table.req tbody, table.req tr, table.req td { display: block; width: 100%; }
+    table.req tr { padding: .85rem 0; border-bottom: 1px solid var(--border); }
+    table.req td { border: 0; padding: .3rem 0; min-width: 0; overflow-wrap: anywhere; }
+    table.req td::before { content: attr(data-label); display: block; font-size: .7rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+    table.req td:first-child::before { display: none; }
+    table.req td:first-child { font-size: 1rem; }
+  }
+  .note { color: var(--muted); font-size: .85rem; margin: 0; }
+  @media (max-width: 600px) { main { padding: 1.5rem .9rem 3rem; } .card { padding: 1rem; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="mark" aria-hidden="true">&#10022;</div>
+  <h1>Ticket resolver: architecture</h1>
+  <p class="subtitle">How a failed-pipeline ticket becomes a grounded answer, and the tradeoffs behind each choice. Decision numbers (D1 to D44) refer to <code>specs/001-ticket-resolution/decisions.md</code>.</p>
+
+  <div class="tabs" role="tablist" aria-label="Sections">
+    <button type="button" class="tab" role="tab" id="tab-arch" aria-controls="panel-arch" aria-selected="true">Architecture</button>
+    <button type="button" class="tab" role="tab" id="tab-trade" aria-controls="panel-trade" aria-selected="false" tabindex="-1">Tradeoffs</button>
+    <button type="button" class="tab" role="tab" id="tab-perf" aria-controls="panel-perf" aria-selected="false" tabindex="-1">Performance</button>
+    <button type="button" class="tab" role="tab" id="tab-req" aria-controls="panel-req" aria-selected="false" tabindex="-1">Requirements</button>
+  </div>
+
+  <section class="tabpanel" role="tabpanel" id="panel-arch" aria-labelledby="tab-arch">
+    <div class="card scroll">
+      <svg viewBox="0 0 1000 570" role="img" aria-labelledby="svg-title svg-desc">
+        <title id="svg-title">Architecture of the ticket resolver</title>
+        <desc id="svg-desc">A ticket enters from the page or the command line, goes through a fixed workflow of four stages (Extract, Retrieve, Resolve, Verify), and a result returns to the user. The knowledge base is saved to a disk cache that feeds Retrieve and Verify. Manual evals run the same workflow separately.</desc>
+        <defs>
+          <marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#4b5563"/></marker>
+          <marker id="head-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#9ca3af"/></marker>
+        </defs>
+
+        <rect class="box" x="20" y="170" width="140" height="100" rx="10"><title>Entry points</title></rect>
+        <text class="t" x="90" y="200" text-anchor="middle">Ticket in</text>
+        <text class="s" x="90" y="220" text-anchor="middle">Ticket page /resolver</text>
+        <text class="s" x="90" y="236" text-anchor="middle">CLI: npm run resolve</text>
+        <text class="id" x="90" y="258" text-anchor="middle">D6 D17 D27</text>
+
+        <rect class="box" x="200" y="20" width="200" height="70" rx="10"><title>Knowledge base source</title></rect>
+        <text class="t" x="300" y="46" text-anchor="middle">Knowledge base</text>
+        <text class="s" x="300" y="64" text-anchor="middle">REST endpoint, address in .env</text>
+        <text class="id" x="300" y="80" text-anchor="middle">D12 D34</text>
+
+        <rect class="box" x="440" y="20" width="240" height="70" rx="10"><title>Saved copy of the knowledge base</title></rect>
+        <text class="t" x="560" y="46" text-anchor="middle">Disk cache (saved copy)</text>
+        <text class="s" x="560" y="64" text-anchor="middle">TTL refresh, embeddings stored too</text>
+        <text class="id" x="560" y="80" text-anchor="middle">D11 D13 D24</text>
+
+        <rect class="group" x="185" y="120" width="795" height="205" rx="14"/>
+        <text class="lbl" x="200" y="140">POST /resolve: fixed Mastra workflow (D8)</text>
+
+        <rect class="model" x="200" y="155" width="165" height="150" rx="10"><title>Stage 1: Extract</title></rect>
+        <text class="t" x="212" y="180">1 Extract</text>
+        <text class="s" x="212" y="198">Model: Haiku</text>
+        <text x="212" y="224">Job, environment, type,</text>
+        <text x="212" y="240">final error, problem.</text>
+        <text x="212" y="256">Error must appear in the</text>
+        <text x="212" y="272">ticket. One retry.</text>
+        <text class="id" x="212" y="296">D9 D14 D18</text>
+
+        <rect class="box" x="400" y="155" width="165" height="150" rx="10"><title>Stage 2: Retrieve</title></rect>
+        <text class="t" x="412" y="180">2 Retrieve</text>
+        <text class="s" x="412" y="198">Plain code</text>
+        <text x="412" y="224">Keyword search (BM25) +</text>
+        <text x="412" y="240">local embeddings, fused.</text>
+        <text x="412" y="256">Top 4 go on; the top 2</text>
+        <text x="412" y="272">keyword hits always stay.</text>
+        <text class="id" x="412" y="296">D10 D16 D28 D37</text>
+
+        <rect class="model" x="600" y="155" width="165" height="150" rx="10"><title>Stage 3: Resolve</title></rect>
+        <text class="t" x="612" y="180">3 Resolve</text>
+        <text class="s" x="612" y="198">Model: Sonnet</text>
+        <text x="612" y="224">Sees the ticket and the</text>
+        <text x="612" y="240">top 4 articles. Returns a</text>
+        <text x="612" y="256">Zod-checked answer.</text>
+        <text x="612" y="272">Temp 0, no tools.</text>
+        <text class="id" x="612" y="296">D18 D21 D23</text>
+
+        <rect class="box" x="800" y="155" width="165" height="150" rx="10"><title>Stage 4: Verify</title></rect>
+        <text class="t" x="812" y="180">4 Verify</text>
+        <text class="s" x="812" y="198">Plain code</text>
+        <text x="812" y="224">Cited IDs must exist.</text>
+        <text x="812" y="240">Copies full article text</text>
+        <text x="812" y="256">from the knowledge base.</text>
+        <text x="812" y="272">Model never writes it.</text>
+        <text class="id" x="812" y="296">D14 D41</text>
+
+        <path class="arrow" d="M160 220 H198"/>
+        <path class="arrow" d="M365 230 H398"/>
+        <path class="arrow" d="M565 230 H598"/>
+        <path class="arrow" d="M765 230 H798"/>
+        <path class="arrow" d="M400 55 H438"/>
+        <path class="arrow" d="M500 90 V153"/>
+        <text class="lbl" x="508" y="108">articles + embeddings</text>
+        <path class="arrow" d="M680 55 H882 V153"/>
+        <text class="lbl" x="700" y="48">articles for Verify</text>
+
+        <rect class="box" x="760" y="370" width="220" height="90" rx="10"><title>Result</title></rect>
+        <text class="t" x="772" y="395">Result (JSON)</text>
+        <text class="s" x="772" y="413">Outcome, confidence, steps,</text>
+        <text class="s" x="772" y="429">full cited articles, notes,</text>
+        <text class="s" x="772" y="445">knowledge base date</text>
+        <path class="arrow" d="M882 305 V368"/>
+        <path class="arrow" d="M760 415 H90 V272"/>
+        <text class="lbl" x="440" y="408">Shown as tabs: Answer, Source articles, Notes (D40 D41)</text>
+
+        <rect class="opt" x="200" y="470" width="420" height="80" rx="10"><title>Manual evaluation</title></rect>
+        <text class="t" x="212" y="494">Evals (manual: npm run eval)</text>
+        <text class="s" x="212" y="512">Mastra runEvals, function-only scorers, 37 tickets</text>
+        <text class="s" x="212" y="528">Never part of npm test or CI</text>
+        <text class="id" x="212" y="544">D5 D31 D36</text>
+        <path class="arrow-dash" d="M300 470 V327"/>
+        <text class="lbl" x="308" y="452">runs the same workflow</text>
+
+        <text class="t" x="680" y="500">Legend</text>
+        <rect class="model" x="680" y="510" width="22" height="14" rx="3"/><text class="s" x="710" y="522">Model step</text>
+        <rect class="box" x="680" y="530" width="22" height="14" rx="3"/><text class="s" x="710" y="542">Plain code</text>
+        <rect class="opt" x="820" y="510" width="22" height="14" rx="3"/><text class="s" x="850" y="522">Optional, manual</text>
+      </svg>
+    </div>
+
+    <div class="card">
+      <h2>The same flow in words</h2>
+      <ol class="flow">
+        <li>A ticket's text comes in from the ticket page or from the command line and reaches <code>POST /resolve</code> (D6, D17, D27).</li>
+        <li><strong>Extract</strong> (Haiku model): pulls out the job, environment, ticket type, final error and problem. Plain code checks that the error appears word for word in the ticket and allows one retry (D9, D14, D18).</li>
+        <li><strong>Retrieve</strong> (plain code): keyword search and local embeddings are fused, the top 4 articles go on, and the top 2 keyword hits are always kept (D10, D16, D28, D37).</li>
+        <li><strong>Resolve</strong> (Sonnet model, temperature 0, no tools): sees the ticket and the shortlisted articles and returns a schema-checked answer. The ticket and articles are wrapped as untrusted data (D18, D21, D23).</li>
+        <li><strong>Verify</strong> (plain code): every cited article ID must exist in the knowledge base. The full article text is copied from the knowledge base into the result, so the model never writes it (D14, D41).</li>
+        <li>The knowledge base comes from a REST endpoint and is saved to a disk cache with its embeddings. The cache feeds Retrieve and Verify. If a refresh fails, the saved copy is used and the result says so (D11, D13, D24).</li>
+        <li>The result returns to the user and the page shows it as tabs (D40, D41).</li>
+        <li>Evals are separate and manual. They run the same workflow over the sample tickets with function-only scorers (D5, D31, D36).</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="tabpanel" role="tabpanel" id="panel-trade" aria-labelledby="tab-trade" hidden>
+    <div class="card scroll">
+      <h2>Decisions and alternatives</h2>
+      <table>
+        <thead><tr><th>Area</th><th>Chosen</th><th>Alternatives rejected</th><th>Tradeoff</th><th>Decision</th></tr></thead>
+        <tbody>
+          <tr><td>Orchestration</td><td>Fixed workflow</td><td>ReAct agent, multi-agent handover</td><td>Cannot adapt on its own, but predictable, cheaper and testable</td><td class="did">D8</td></tr>
+          <tr><td>Extraction</td><td>Small model plus code validation</td><td>Rules-based parsing</td><td>Two model calls per ticket</td><td class="did">D9</td></tr>
+          <tr><td>Retrieval</td><td>Hybrid BM25 plus embeddings, fused</td><td>All articles in the prompt, keyword only, hosted embeddings</td><td>With 27 articles, chosen for scalability, not accuracy</td><td class="did">D10, D16</td></tr>
+          <tr><td>Embeddings</td><td>Local model</td><td>Hosted embeddings API</td><td>One-time model download on first run</td><td class="did">D2, D10</td></tr>
+          <tr><td>Outcomes</td><td>Two outcomes plus confidence</td><td>Extra labels, numeric confidence</td><td>Less detail, no invented categories</td><td class="did">D15</td></tr>
+          <tr><td>No match</td><td>"No known fix" plus triage</td><td>Low-confidence best guess</td><td>Fewer answers, but no guesses to trust</td><td class="did">D7</td></tr>
+          <tr><td>Wrapper tickets</td><td>No special rule</td><td>Always include wrapper articles</td><td>Relies on evals, which showed it works</td><td class="did">D22, D32</td></tr>
+          <tr><td>Prompts</td><td>Hand-tuned, checked by evals</td><td>DSPy, Ax</td><td>More manual tuning, fewer dependencies</td><td class="did">D4</td></tr>
+          <tr><td>Dependencies</td><td>Mastra, zod, fastembed only</td><td>MiniSearch, Vitest, <code>@mastra/evals</code></td><td>No typo tolerance, fewer conveniences in tests</td><td class="did">D30</td></tr>
+          <tr><td>Evals</td><td>Function-only scorers</td><td>LLM judge</td><td>Triage text quality is not graded</td><td class="did">D31</td></tr>
+          <tr><td>Result page</td><td>Light single-file page. Full cited article copied in code. Tabs: Answer, Source articles, Notes</td><td>An on-demand article route, model-written article text, a tab per article, a dark or chat layout</td><td>Bigger response. Layout is checked by hand, not by a browser test</td><td class="did">D40, D41</td></tr>
+          <tr><td>This diagram</td><td>One hand-written SVG file with no libraries</td><td>Mermaid from a CDN, HTML boxes</td><td>Must be updated by hand when the design changes, a test guards the decision numbers</td><td class="did">D42</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>What changes in production</h2>
+      <ul class="prod">
+        <li><strong>Reranker (D38).</strong> Keyword and embedding search return a wider list (for example 20 articles) and a reranker keeps the best 4. It replaces the "keep the top 2 keyword matches" stand-in. The cost is another model or service, more latency and one more thing to evaluate.</li>
+        <li><strong>Vector store (D13).</strong> For thousands of articles, a vector store replaces the in-memory comparison.</li>
+        <li><strong>Larger evaluation (D31).</strong> A bigger, independently labelled set, and a judge model to grade the triage text.</li>
+        <li><strong>Retry on weak matches (D8).</strong> A single query-rewrite retry, if evals show weak matches are a real problem.</li>
+        <li><strong>Deployment (D27).</strong> A build step, authentication on the route and monitoring.</li>
+        <li><strong>Stronger injection defence (D21).</strong> Monitoring of the model's behaviour on adversarial tickets.</li>
+      </ul>
+    </div>
+    <p class="note">Source: <code>docs/design.md</code> and <code>specs/001-ticket-resolution/decisions.md</code>.</p>
+  </section>
+
+  <section class="tabpanel" role="tabpanel" id="panel-perf" aria-labelledby="tab-perf" hidden>
+    <div class="card">
+      <h2>Hybrid retrieval against all articles in the prompt</h2>
+      <p class="note">Hybrid sends the top 4 articles to the model. The baseline sends all 27. Full live run on 37 tickets (34 samples and 3 injection tickets), temperature 0 (D36, D39).</p>
+    </div>
+
+    <div class="card scroll">
+      <h2>Accuracy: the same</h2>
+      <table class="small">
+        <thead><tr><th>Scorer</th><th>Hybrid (top 4)</th><th>All 27 articles</th></tr></thead>
+        <tbody>
+          <tr><td>Outcome correct</td><td class="tie">37 of 37</td><td class="tie">37 of 37</td></tr>
+          <tr><td>Expected article cited</td><td class="tie">37 of 37</td><td class="tie">37 of 37</td></tr>
+          <tr><td>No invented citation</td><td class="tie">37 of 37</td><td class="tie">37 of 37</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>Cost and tokens: hybrid is much smaller</h2>
+      <p class="key"><span><span class="sw fill-hybrid"></span>Hybrid (top 4)</span><span><span class="sw fill-all"></span>All 27 articles</span></p>
+      <div class="bar-group" role="group" aria-label="Resolve input tokens per ticket">
+        <p class="bar-title">Resolve input per ticket (Sonnet)</p>
+        <div class="bar-row"><span>Hybrid</span><span class="bar"><span class="fill fill-hybrid" style="width: 27%"></span></span><span class="bar-val">about 3.3k</span></div>
+        <div class="bar-row"><span>All 27 articles</span><span class="bar"><span class="fill fill-all" style="width: 100%"></span></span><span class="bar-val">about 12k</span></div>
+      </div>
+      <div class="bar-group" role="group" aria-label="Cost per ticket">
+        <p class="bar-title">Cost per ticket</p>
+        <div class="bar-row"><span>Hybrid</span><span class="bar"><span class="fill fill-hybrid" style="width: 38%"></span></span><span class="bar-val">$0.011</span></div>
+        <div class="bar-row"><span>All 27 articles</span><span class="bar"><span class="fill fill-all" style="width: 100%"></span></span><span class="bar-val">$0.029</span></div>
+      </div>
+      <div class="bar-group" role="group" aria-label="Cost for 37 tickets">
+        <p class="bar-title">Cost for 37 tickets</p>
+        <div class="bar-row"><span>Hybrid</span><span class="bar"><span class="fill fill-hybrid" style="width: 39%"></span></span><span class="bar-val">$0.41</span></div>
+        <div class="bar-row"><span>All 27 articles</span><span class="bar"><span class="fill fill-all" style="width: 100%"></span></span><span class="bar-val">$1.06</span></div>
+      </div>
+      <p class="note" style="margin-top: 1rem">Retrieval cuts resolve input by about 73% and total cost by about 61%. Output is the same. Production uses hybrid, about $11 per 1,000 tickets at these prices.</p>
+    </div>
+
+    <div class="card scroll">
+      <h2>Measured tokens (37 tickets)</h2>
+      <table class="small">
+        <thead><tr><th>Step</th><th>Hybrid, in / out</th><th>All 27 articles, in / out</th></tr></thead>
+        <tbody>
+          <tr><td>Extract (Haiku)</td><td>41,246 / 16,797</td><td>41,258 / 16,191</td></tr>
+          <tr><td>Resolve (Sonnet)</td><td>122,125 / 15,479</td><td>445,380 / 16,093</td></tr>
+        </tbody>
+      </table>
+      <p class="note" style="margin-top: .75rem">Prices used: Sonnet 5.5 at $2 in and $10 out per million tokens, Haiku 5.5 at $0.10 in and $0.50 out. Run with <code>npm run eval:cost</code> (D39).</p>
+    </div>
+
+    <div class="card">
+      <h2>How to read this</h2>
+      <ul class="prod">
+        <li>The two modes tie on accuracy, so retrieval loses nothing here, but this set cannot separate them. Hybrid was chosen for scalability and cost, not for accuracy (D10, D16).</li>
+        <li>Latency was not measured for the two modes. The knowledge base cache saves time, not tokens: a cold start took 1.7 to 2.2 s and a warm start 9 to 16 ms (D39).</li>
+      </ul>
+    </div>
+    <p class="note">Source: <code>docs/design.md</code> (Results and Cost and cache benchmarks) and <code>specs/001-ticket-resolution/decisions.md</code>.</p>
+  </section>
+
+  <section class="tabpanel" role="tabpanel" id="panel-req" aria-labelledby="tab-req" hidden>
+    <div class="card">
+      <h2>What was asked, and what was achieved</h2>
+      <p class="sum"><span class="status" data-status="achieved">13 of 13 achieved</span><span class="status" data-status="achieved">Repository check done</span></p>
+      <p class="note">The requirements are paraphrased from the original brief. Each row says how it was achieved and where to find the evidence.</p>
+    </div>
+
+    <div class="card scroll">
+      <table class="req">
+        <thead><tr><th>Requirement</th><th>Status</th><th>How it was achieved</th><th>Evidence</th></tr></thead>
+        <tbody>
+          <tr><td data-label="Requirement">Understand the ticket</td><td data-label="Status"><span class="status" data-status="achieved">Achieved</span></td><td data-label="How it was achieved">The Extract stage (Haiku) pulls out the job, environment, ticket type, final error and problem. Plain code checks that the error appears word for word in the ticket, that the environment and type come from fixed lists, and allows one retry. Short, vague tickets and data-quality reports are handled.</td><td data-label="Evidence">D9, D14, D18. Tests in <code>tests/integration/</code>.</td></tr>
+          <tr><td data-label="Requirement">Propose a resolution from the known articles</td><td data-label="Status"><span class="status" data-status="achieved">Achieved</span></td><td data-label="How it was achieved">Retrieve finds the best articles, Resolve (Sonnet) answers from them only, and Verify rejects any citation that is not in the knowledge base and copies the full article text into the result. In the full live run, 37 of 37 tickets got the right outcome and the expected article.</td><td data-label="Evidence">D10, D16, D36, D41. See the Performance tab.</td></tr>
+          <tr><td data-label="Requirement">The architecture is the builder's choice</td><td data-label="Status"><span class="status" data-status="achieved">Achieved</span></td><td data-label="How it was achieved">A fixed workflow of four stages was chosen over a ReAct agent and multi-agent handover, with the alternatives and tradeoffs recorded.</td><td data-label="Evidence">D8. See the Tradeoffs tab.</td></tr>
+          <tr><td data-label="Requirement">Built with Mastra, using Anthropic or OpenAI models</td><td data-label="Status"><span class="status" data-status="achieved">Achieved</span></td><td data-label="How it was achieved">Mastra agents, a workflow and the API routes, run with <code>npm run dev</code> (Mastra Studio and the custom page). Models are Anthropic only: Haiku for extraction and Sonnet for the answer.</td><td data-label="Evidence">D1, D2, D18. <code>src/mastra/</code></td></tr>
+          <tr><td data-label="Requirement">It runs, and it works</td><td data-label="Status"><span class="status" data-status="achieved">Achieved</span></td><td data-label="How it was achieved">Setup is <code>npm install</code>, a <code>.env</code> file and <code>npm run dev</code>. The whole test suite passes offline with fake model responses and no API key. All six quickstart scenarios were run by hand with the real models. The same ticket submitted three times gave the same outcome and the same cited article in 12 of 12 runs (4 tickets), and only the confidence level and the wording varied. One ticket takes about 4 to 8 s. In a fresh copy, the install took 6 s (with a warm download cache) and the first result 12 s.</td><td data-label="Evidence">D23, D43. <code>README.md</code></td></tr>
+          <tr><td data-label="Requirement">Works on other tickets in the same format</td><td data-label="Status"><span class="status" data-status="achieved">Achieved</span></td><td data-label="How it was achieved">The input is one <code>ticket_info</code> text. Nothing is tied to the sample tickets or the current articles. Tickets can be sent through the page, through <code>POST /resolve</code>, or as a JSON file with <code>npm run resolve</code>.</td><td data-label="Evidence">D27. <code>tests/integration/batch.test.ts</code></td></tr>
+          <tr><td data-label="Requirement">A short design document</td><td data-label="Status"><span class="status" data-status="achieved">Achieved</span></td><td data-label="How it was achieved">The written design explains how it works end to end and the main components. This file adds the diagram, the tradeoffs and the measured performance.</td><td data-label="Evidence"><code>docs/design.md</code></td></tr>
+          <tr><td data-label="Requirement">Decisions and tradeoffs, including how articles are retrieved</td><td data-label="Status"><span class="status" data-status="achieved">Achieved</span></td><td data-label="How it was achieved">Every decision has its alternatives and tradeoff written down as it was made. Retrieval is hybrid keyword and embedding search with fusion, and the production upgrade (a reranker) is described.</td><td data-label="Evidence">D10, D16, D28, D37, D38. <code>specs/001-ticket-resolution/decisions.md</code></td></tr>
+          <tr><td data-label="Requirement">Knowledge base from the REST endpoint</td><td data-label="Status"><span class="status" data-status="achieved">Achieved</span></td><td data-label="How it was achieved">The articles are fetched from an endpoint whose address is in <code>.env</code>, saved to a disk cache with a time to live and the embeddings, and the saved copy is used if a refresh fails. The result says when a saved copy was used.</td><td data-label="Evidence">D11, D12, D13, D24</td></tr>
+          <tr><td data-label="Requirement">The 34 sample tickets</td><td data-label="Status"><span class="status" data-status="achieved">Achieved</span></td><td data-label="How it was achieved">All 34 are in the sample file with a hand-made expected article for each. Three injection tickets were added. The live evaluation scores outcome, expected article and invented citations over all 37.</td><td data-label="Evidence"><code>data/tickets.json</code>, <code>evals/expected.json</code>, <code>evals/injection-tickets.json</code>. D31, D36.</td></tr>
+          <tr><td data-label="Requirement">Tickets vary in length and detail</td><td data-label="Status"><span class="status" data-status="achieved">Achieved</span></td><td data-label="How it was achieved">Every result carries a confidence level and a list of missing information. When no article fits, the answer is "no known fix" with a labelled triage note and no guess. All 5 wrapper tickets (generic errors) and the 3 injection tickets were handled correctly.</td><td data-label="Evidence">D7, D15, D22. <code>tests/integration/honest-answers.test.ts</code></td></tr>
+          <tr><td data-label="Requirement">Code and design document submitted in a Git repository</td><td data-label="Status"><span class="status" data-status="achieved">Achieved</span></td><td data-label="How it was achieved">Everything is in one repository, with setup and run steps in the README and the design document in the docs folder.</td><td data-label="Evidence"><code>README.md</code>, <code>docs/</code></td></tr>
+          <tr><td data-label="Requirement">AI tools are allowed, and the decisions can be talked through</td><td data-label="Status"><span class="status" data-status="achieved">Achieved</span></td><td data-label="How it was achieved">The project was built spec first with Spec Kit. All 44 decisions, with the alternatives considered, are written down so they can be explained.</td><td data-label="Evidence">D3, D26. <code>specs/</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>Open items</h2>
+      <ul class="prod">
+        <li>Measuring the first-ever download of the local embedding model on a clean machine, and a cold npm install. Both were measured with warm caches (D43).</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>Beyond the brief</h2>
+      <ul class="prod">
+        <li><strong>Prompt injection defence (D21).</strong> Tickets and articles are wrapped as untrusted data, the model has no tools, and three injection tickets are part of the evaluation.</li>
+        <li><strong>Secrets stay in <code>.env</code> (D34).</strong> A test checks that they never appear in error messages, endpoint responses or the page.</li>
+        <li><strong>Neutrality guarded by a test (D44).</strong> A repository-wide test fails if any file names the ticket supplier, the real knowledge base address or where the task came from.</li>
+        <li><strong>Measured cost and speed (D39).</strong> Hybrid retrieval cuts cost by about 61% with the same accuracy. See the Performance tab.</li>
+        <li><strong>Full cited articles and tabbed results (D40, D41).</strong> The page shows each source article exactly as in the knowledge base.</li>
+      </ul>
+    </div>
+    <p class="note">Source: the original brief, <code>docs/design.md</code>, <code>specs/001-ticket-resolution/tasks.md</code> and <code>specs/001-ticket-resolution/decisions.md</code>.</p>
+  </section>
+</main>
+<script>
+const tabs = [...document.querySelectorAll('[role="tab"]')];
+const panels = tabs.map((t) => document.getElementById(t.getAttribute('aria-controls')));
+
+function select(index, focus) {
+  tabs.forEach((t, i) => {
+    t.setAttribute('aria-selected', String(i === index));
+    t.tabIndex = i === index ? 0 : -1;
+    panels[i].hidden = i !== index;
+  });
+  tabs[index].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  if (focus) tabs[index].focus();
+}
+
+tabs.forEach((t, i) => t.addEventListener('click', () => select(i, false)));
+document.querySelector('[role="tablist"]').addEventListener('keydown', (e) => {
+  const current = tabs.indexOf(document.activeElement);
+  if (current < 0) return;
+  const last = tabs.length - 1;
+  const next = { ArrowRight: current === last ? 0 : current + 1, ArrowLeft: current === 0 ? last : current - 1, Home: 0, End: last }[e.key];
+  if (next === undefined) return;
+  e.preventDefault();
+  select(next, true);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ticket resolver</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --page: #f7f8fa;
+    --card: #ffffff;
+    --text: #111827;
+    --muted: #6b7280;
+    --border: #e5e7eb;
+    --accent: #4f46e5;
+    --accent-hover: #4338ca;
+    --accent-soft: #eef2ff;
+    --green-bg: #dcfce7; --green-fg: #166534;
+    --amber-bg: #fef3c7; --amber-fg: #92400e;
+    --red-bg: #fee2e2; --red-fg: #991b1b;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  main { max-width: 44rem; margin: 0 auto; padding: 3rem 1.25rem 4rem; }
+  header { margin-bottom: 1.75rem; }
+  .mark { display: inline-flex; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; border-radius: 10px; background: var(--accent-soft); color: var(--accent); font-size: 1.15rem; margin-bottom: .75rem; }
+  h1 { margin: 0 0 .25rem; font-size: 1.6rem; letter-spacing: -.02em; }
+  .subtitle { margin: 0; color: var(--muted); }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; box-shadow: 0 1px 2px rgba(16, 24, 40, .04); }
+  label { display: block; font-size: .85rem; font-weight: 600; margin-bottom: .5rem; }
+  textarea {
+    width: 100%; height: 11rem; resize: vertical;
+    padding: .8rem .9rem; border: 1px solid var(--border); border-radius: 10px;
+    font: .9rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text); background: #fcfcfd;
+  }
+  textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(79, 70, 229, .18); background: #fff; }
+  .actions { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: .9rem; flex-wrap: wrap; }
+  .hint { color: var(--muted); font-size: .8rem; }
+  button {
+    padding: .6rem 1.4rem; border: 0; border-radius: 10px; background: var(--accent); color: #fff;
+    font: inherit; font-weight: 600; cursor: pointer; transition: background .15s;
+  }
+  button:hover { background: var(--accent-hover); }
+  button:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(79, 70, 229, .35); }
+  button:disabled { background: #a5b4fc; cursor: not-allowed; }
+  #result { margin-top: 1.5rem; display: grid; gap: 1rem; }
+  #result .card { overflow-wrap: anywhere; }
+  .label { margin: 0 0 .6rem; font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .summary { margin: 0 0 .9rem; font-size: 1.15rem; font-weight: 600; line-height: 1.4; }
+  .pills { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .pill { display: inline-block; padding: .2rem .7rem; border-radius: 999px; background: #f3f4f6; color: #374151; font-size: .8rem; font-weight: 600; }
+  .pill-resolved, .pill-high { background: var(--green-bg); color: var(--green-fg); }
+  .pill-no-known-fix, .pill-medium { background: var(--amber-bg); color: var(--amber-fg); }
+  .pill-low { background: var(--red-bg); color: var(--red-fg); }
+  ul, ol { margin: 0; padding-left: 1.25rem; }
+  li + li { margin-top: .4rem; }
+  .article-id { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .85rem; color: var(--accent); }
+  .tabs { display: flex; gap: .25rem; border-bottom: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; }
+  .tab { position: relative; flex: none; width: auto; margin-bottom: -1px; padding: .65rem 1rem; border-radius: 8px 8px 0 0; background: transparent; color: var(--muted); border-bottom: 2px solid transparent; font-weight: 600; font-size: .9rem; }
+  .tab:hover { background: #eef0f3; color: var(--text); }
+  .tab[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); background: transparent; }
+  .tab-dot { display: inline-block; width: .5rem; height: .5rem; margin-left: .45rem; border-radius: 50%; background: #f59e0b; vertical-align: middle; }
+  .tabpanel { display: grid; gap: 1rem; padding-top: 1rem; }
+  .tabpanel[hidden] { display: none; }
+  .article { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 1px 2px rgba(16, 24, 40, .04); overflow-wrap: anywhere; }
+  .article > summary { cursor: pointer; padding: 1rem 1.25rem; font-weight: 600; list-style-position: inside; }
+  .article > summary:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(79, 70, 229, .35); border-radius: var(--radius); }
+  .article-body { padding: 0 1.25rem 1.25rem; display: grid; gap: .9rem; }
+  .article-body p { margin: 0; }
+  .field-label { margin: 0 0 .25rem; font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .article-meta { color: var(--muted); font-size: .85rem; }
+  .tag { display: inline-block; padding: .1rem .55rem; border-radius: 999px; background: #f3f4f6; color: #374151; font-size: .75rem; margin: 0 .3rem .3rem 0; }
+  .sig { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .85rem; }
+  .triage { background: var(--accent-soft); border-color: #c7d2fe; }
+  .triage p { margin: 0; }
+  .meta { margin: 0; color: var(--muted); font-size: .85rem; text-align: center; }
+  .notice { background: var(--amber-bg); color: var(--amber-fg); border-radius: 10px; padding: .7rem .9rem; margin: 0; font-size: .9rem; }
+  .error { background: var(--red-bg); color: var(--red-fg); border-radius: 10px; padding: .7rem .9rem; margin: 0; font-size: .9rem; }
+  .skeleton { height: .9rem; border-radius: 6px; margin-bottom: .7rem; background: linear-gradient(90deg, #eef0f3 25%, #f8f9fb 50%, #eef0f3 75%); background-size: 200% 100%; animation: shimmer 1.4s infinite linear; }
+  .skeleton.short { width: 55%; }
+  .skeleton.tall { height: 1.4rem; width: 80%; }
+  @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+  @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
+  @media (max-width: 600px) {
+    main { padding: 1.5rem .9rem 3rem; }
+    .card { padding: 1rem; }
+    .actions { flex-direction: column-reverse; align-items: stretch; }
+    .hint { text-align: center; }
+    #process { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="mark" aria-hidden="true">&#10022;</div>
+    <h1>Ticket resolver</h1>
+    <p class="subtitle">Paste a failed-pipeline ticket and get a grounded fix from the knowledge base.</p>
+  </header>
+  <section class="card">
+    <label for="ticket">Ticket</label>
+    <textarea id="ticket" placeholder="Paste the ticket text here"></textarea>
+    <div class="actions">
+      <span class="hint">Press Ctrl+Enter or Cmd+Enter to process</span>
+      <button id="process">Process</button>
+    </div>
+  </section>
+  <div id="result" aria-live="polite"></div>
+</main>
+<script>
+const result = document.getElementById('result');
+const button = document.getElementById('process');
+const textarea = document.getElementById('ticket');
+const KNOWN_PILLS = ['resolved', 'no-known-fix', 'high', 'medium', 'low'];
+
+function el(tag, text, cls) {
+  const e = document.createElement(tag);
+  if (text !== undefined) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+}
+
+function card(label, ...content) {
+  const c = el('section', undefined, 'card');
+  c.appendChild(el('p', label, 'label'));
+  for (const node of content) c.appendChild(node);
+  return c;
+}
+
+function pill(value) {
+  const known = KNOWN_PILLS.includes(value);
+  return el('span', String(value), known ? 'pill pill-' + value : 'pill');
+}
+
+function list(tag, items) {
+  const l = document.createElement(tag);
+  for (const i of items) l.appendChild(el('li', i));
+  return l;
+}
+
+function showError(message) {
+  result.replaceChildren(el('p', message, 'error'));
+}
+
+function showLoading() {
+  const c = el('section', undefined, 'card');
+  c.append(el('div', undefined, 'skeleton tall'), el('div', undefined, 'skeleton'), el('div', undefined, 'skeleton short'));
+  result.replaceChildren(c);
+}
+
+function field(label, node) {
+  const d = el('div');
+  d.append(el('p', label, 'field-label'), node);
+  return d;
+}
+
+function articleSection(c, open) {
+  const d = document.createElement('details');
+  d.className = 'article';
+  d.open = open;
+  d.appendChild(el('summary', c.articleId + ' \u2013 ' + c.title));
+  const body = el('div', undefined, 'article-body');
+  const meta = [c.category, c.lastUpdated ? 'Updated ' + c.lastUpdated : ''].filter(Boolean).join(' \u00b7 ');
+  if (meta) body.appendChild(el('p', meta, 'article-meta'));
+  if (c.symptoms) body.appendChild(field('Symptoms', el('p', c.symptoms)));
+  if (c.errorSignatures.length > 0) body.appendChild(field('Error signatures', list('ul', c.errorSignatures)));
+  if (c.rootCause) body.appendChild(field('Root cause', el('p', c.rootCause)));
+  if (c.resolutionSteps.length > 0) body.appendChild(field('Resolution steps', list('ol', c.resolutionSteps)));
+  if (c.tags.length > 0) {
+    const tags = el('div');
+    for (const t of c.tags) tags.appendChild(el('span', t, 'tag'));
+    body.appendChild(field('Tags', tags));
+  }
+  d.appendChild(body);
+  return d;
+}
+
+function buildTabs(defs) {
+  const strip = el('div', undefined, 'tabs');
+  strip.setAttribute('role', 'tablist');
+  const panels = [];
+  const tabs = defs.map((def, i) => {
+    const tab = el('button', def.name, 'tab');
+    tab.type = 'button';
+    tab.id = 'tab-' + def.key;
+    tab.setAttribute('role', 'tab');
+    tab.setAttribute('aria-controls', 'panel-' + def.key);
+    if (def.dot) tab.appendChild(el('span', undefined, 'tab-dot'));
+    tab.addEventListener('click', () => select(i, false));
+    const panel = el('div', undefined, 'tabpanel');
+    panel.id = 'panel-' + def.key;
+    panel.setAttribute('role', 'tabpanel');
+    panel.setAttribute('aria-labelledby', tab.id);
+    panel.append(...def.content);
+    panels.push(panel);
+    return tab;
+  });
+  function select(index, focus) {
+    tabs.forEach((t, i) => {
+      t.setAttribute('aria-selected', String(i === index));
+      t.tabIndex = i === index ? 0 : -1;
+      panels[i].hidden = i !== index;
+    });
+    if (focus) tabs[index].focus();
+  }
+  strip.addEventListener('keydown', (e) => {
+    const current = tabs.indexOf(document.activeElement);
+    if (current < 0) return;
+    const last = tabs.length - 1;
+    const next = { ArrowRight: current === last ? 0 : current + 1, ArrowLeft: current === 0 ? last : current - 1, Home: 0, End: last }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    select(next, true);
+  });
+  strip.append(...tabs);
+  select(0, false);
+  return [strip, ...panels];
+}
+
+function show(r) {
+  const pills = el('div', undefined, 'pills');
+  pills.append(pill(r.outcome), pill(r.confidence));
+  const answer = [card('Result', el('p', r.summary, 'summary'), pills)];
+  if (r.steps.length > 0) answer.push(card('Steps', list('ol', r.steps)));
+  const defs = [{ key: 'answer', name: 'Answer', content: answer }];
+
+  if (r.citations.length > 0) {
+    defs.push({
+      key: 'sources',
+      name: 'Source articles (' + r.citations.length + ')',
+      content: r.citations.map((c, i) => articleSection(c, i === 0)),
+    });
+  }
+
+  const notes = [];
+  if (r.triage) {
+    const t = card('Triage note (not from the knowledge base)', el('p', r.triage));
+    t.classList.add('triage');
+    notes.push(t);
+  }
+  if (r.missingInformation.length > 0) notes.push(card('What is missing', list('ul', r.missingInformation)));
+  if (r.knowledgeBaseStale) {
+    notes.push(el('p', 'The knowledge base could not be refreshed, so a saved copy was used.', 'notice'));
+  }
+  if (notes.length > 0) defs.push({ key: 'notes', name: 'Notes', dot: r.knowledgeBaseStale, content: notes });
+
+  const out = buildTabs(defs);
+  out.push(el('p', 'Based on the knowledge base as of ' + new Date(r.knowledgeBaseFetchedAt).toLocaleString(), 'meta'));
+  result.replaceChildren(...out);
+}
+
+async function submit() {
+  if (button.disabled) return;
+  const ticket = textarea.value;
+  if (!ticket.trim()) {
+    showError('Please paste a ticket first.');
+    return;
+  }
+  button.disabled = true;
+  showLoading();
+  try {
+    const res = await fetch('/resolve', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ticket_info: ticket }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      showError(data.error || 'Something went wrong.');
+      return;
+    }
+    show(data);
+  } catch {
+    showError('Could not reach the server. Is it running?');
+  } finally {
+    button.disabled = false;
+  }
+}
+
+button.addEventListener('click', submit);
+textarea.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+    e.preventDefault();
+    submit();
+  }
+});
+</script>
+</body>
+</html>
